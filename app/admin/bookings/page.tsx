@@ -1,3 +1,5 @@
+import { bookingCanBeApproved } from '@/lib/admin-booking-payment-link';
+import BookingActions from '@/components/admin/BookingActions';
 import { bookingPresentation, paymentPresentation, payoutPresentation, recordAmounts, formatRecordAmount } from '../../../lib/record-status';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
@@ -191,19 +193,20 @@ export default async function AdminBookingsPage({ searchParams }: { searchParams
     redirect('/admin');
   }
 
+  const canManage = ['super_admin', 'ops_admin'].includes(session.role);
   const params = await searchParams;
   const query = (params.q || '').trim().toLowerCase();
   const view = ['attention', 'paid', 'checkout', 'all'].includes(params.view || '') ? params.view! : 'attention';
   const data = await loadData();
 
-  const all = [...data.bookings].filter(row=>!params.store||storeId(row)===params.store).sort((a, b) => createdAt(b) - createdAt(a));
+  const all = [...data.bookings].filter(row => !row.adminDeletedAt && bookingStatus(row) !== 'deleted' && (!params.store || storeId(row) === params.store)).sort((a, b) => createdAt(b) - createdAt(a));
   const searched = query
     ? all.filter((row) => [
         ...bookingIdentity(row), customerName(row), customerContact(row), serviceName(row), storeId(row), data.stores.get(storeId(row)) || '',
       ].join(' ').toLowerCase().includes(query))
     : all;
 
-  const attention = (row: Doc) => bookingPresentation(row).state === 'pending' || ['awaiting_verification', 'unknown', 'failed'].includes(paymentPresentation(row).state) || (isPaid(row) && !isPaymentConfirmed(row));
+  const attention = (row: Doc) => bookingCanBeApproved(row) || ['awaiting_verification', 'unknown', 'failed'].includes(paymentPresentation(row).state) || (isPaid(row) && !isPaymentConfirmed(row));
   const filtered = searched.filter((row) => {
     if (view === 'paid') return isPaid(row) && isPaymentConfirmed(row);
     if (view === 'checkout') return paymentStatus(row) === 'checkout_created';
@@ -319,6 +322,7 @@ export default async function AdminBookingsPage({ searchParams }: { searchParams
                 <th className="px-4 py-3">Payment</th>
                 <th className="px-4 py-3">Email</th>
                 <th className="px-4 py-3">Booking state</th>
+                {canManage && <th className="px-4 py-3">Actions</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 bg-white">
@@ -350,10 +354,11 @@ export default async function AdminBookingsPage({ searchParams }: { searchParams
                       <p className="mt-1 max-w-56 text-xs text-slate-500">{emailState.detail}</p>
                     </td>
                     <td className="px-4 py-3"><StatusBadge tone={bookingStatus(row) === 'confirmed' ? 'green' : bookingStatus(row) === 'pending_approval' ? 'yellow' : 'slate'}>{bookingLabel(row)}</StatusBadge></td>
+                    {canManage && <td className="px-4 py-3">{owner && row.id && <BookingActions storeId={owner} bookingId={row.id} canApprove={bookingCanBeApproved(row)} />}</td>}
                   </tr>
                 );
               }) : (
-                <tr><td colSpan={9} className="px-4 py-10 text-center text-slate-500">No bookings match this view.</td></tr>
+                <tr><td colSpan={canManage ? 10 : 9} className="px-4 py-10 text-center text-slate-500">No bookings match this view.</td></tr>
               )}
             </tbody>
           </table>

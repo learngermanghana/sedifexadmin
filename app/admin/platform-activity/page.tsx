@@ -1,3 +1,8 @@
+import { redirect } from 'next/navigation';
+import { getAuthenticatedAdminSession } from '@/lib/admin-session-server';
+import Link from 'next/link';
+import RecentAdminActivity from '@/components/admin/RecentAdminActivity';
+import { buildActivityStoreNames } from '@/lib/activity-labels';
 import type { ComponentType } from 'react';
 import { Activity, Banknote, CreditCard, Database, Package, ReceiptText, Store, Users } from 'lucide-react';
 import { SectionCard, StatusBadge } from '../../../components/admin/ui';
@@ -200,29 +205,14 @@ function createdAt(record: AdminRecord) {
   return timestampToIso(record.createdAtServer ?? record.createdAt ?? record.saleDate ?? record.createTime ?? record.updatedAt ?? record.updateTime);
 }
 
-function storeNameFromRecord(record: AdminRecord) {
-  const business = asRecord(record.business);
-  const profile = asRecord(record.profile);
-  return text(record.name ?? record.storeName ?? record.businessName ?? record.displayName ?? business.name ?? profile.name ?? record.id, 'Unknown store');
-}
-
-function buildStoreMap(stores: AdminRecord[], storeSettings: AdminRecord[]) {
-  const map = new Map<string, string>();
-  [...stores, ...storeSettings].forEach((store) => {
-    const id = text(store.id ?? store.storeId ?? store.merchantId);
-    if (id) map.set(id, storeNameFromRecord(store));
-  });
-  return map;
-}
-
 function storeName(storeId: string, stores: Map<string, string>) {
-  return stores.get(storeId) || storeId || 'Unknown store';
+  return stores.get(storeId) || 'Unknown store';
 }
 
 function mapActivity(record: AdminRecord, type: ActivityRow['type'], stores: Map<string, string>): ActivityRow {
   const customer = asRecord(record.customer);
   const item = firstItem(record);
-  const storeId = text(record.storeId ?? record.merchantId ?? (record.path || '').split('/')[1]);
+  const storeId = text(record.storeId ?? record.store_id ?? record.merchantId ?? asRecord(record.metadata).storeId ?? (record.path?.startsWith('stores/') ? record.path.split('/')[1] : ''));
   const storeOnly = type === 'cash' || isStoreOnlyCash(record);
   const settlementScope: ActivityRow['settlementScope'] = type === 'pos' ? 'pos' : storeOnly ? 'store_only' : 'sedifex_settlement';
   const reference = text(record.reference ?? record.paymentReference ?? record.payment_reference ?? record.receiptNumber ?? record.saleId ?? record.id, record.id || '');
@@ -262,6 +252,8 @@ async function safeReadGroup(collectionId: string, limit = 1000) {
 }
 
 export default async function PlatformActivityPage() {
+  const session = await getAuthenticatedAdminSession();
+  if (!session || session.scope !== 'platform') redirect('/admin');
   const env = getFirebaseEnvStatus();
 
   if (!env.ready) {
@@ -277,7 +269,8 @@ export default async function PlatformActivityPage() {
     );
   }
 
-  const [storesResult, settingsResult, salesResult, ordersResult, bookingsResult, cashResult, customersResult, productsResult] = await Promise.all([
+  const [storesResult, publicStoresResult, settingsResult, salesResult, ordersResult, bookingsResult, cashResult, customersResult, productsResult] = await Promise.all([
+    safeRead('stores', 1000),
     safeRead('publicStores', 1000),
     safeRead('storeSettings', 1000),
     safeRead('sales', 1000),
@@ -288,11 +281,11 @@ export default async function PlatformActivityPage() {
     safeRead('products', 1000),
   ]);
 
-  const collectionErrors = [storesResult, settingsResult, salesResult, ordersResult, bookingsResult, cashResult, customersResult, productsResult]
+  const collectionErrors = [storesResult, publicStoresResult, settingsResult, salesResult, ordersResult, bookingsResult, cashResult, customersResult, productsResult]
     .map((result) => result.error)
     .filter(Boolean) as string[];
 
-  const stores = buildStoreMap(storesResult.documents, settingsResult.documents);
+  const stores = buildActivityStoreNames(publicStoresResult.documents, settingsResult.documents, storesResult.documents);
   const rows = [
     ...salesResult.documents.map((record) => mapActivity(record, 'pos', stores)),
     ...ordersResult.documents.map((record) => mapActivity(record, 'online', stores)),
@@ -379,6 +372,8 @@ export default async function PlatformActivityPage() {
         <MetricCard title="Products/services" value={totals.products.toLocaleString()} icon={Package} tone="slate" />
       </section>
 
+      <RecentAdminActivity storeNames={stores} />
+
       <SectionCard title="Store usage summary">
         <p className="mb-4 text-sm text-slate-600">This is the admin view of which stores are active and what kind of value they are recording.</p>
         <div className="overflow-x-auto">
@@ -399,8 +394,7 @@ export default async function PlatformActivityPage() {
               {topStores.map((store) => (
                 <tr key={store.storeId}>
                   <td className="px-4 py-3">
-                    <p className="font-semibold text-slate-900">{store.storeName}</p>
-                    <p className="text-xs text-slate-500">{store.storeId}</p>
+                    <Link className="font-semibold text-indigo-700" href={'/admin/stores/' + encodeURIComponent(store.storeId)}>{store.storeName}</Link>
                   </td>
                   <td className="px-4 py-3 text-right font-semibold">{store.activityCount}</td>
                   <td className="px-4 py-3 text-right">{formatMoney(store.activityValue)}</td>
@@ -438,8 +432,7 @@ export default async function PlatformActivityPage() {
                 <tr key={row.id}>
                   <td className="px-4 py-3 text-slate-600">{formatDate(row.createdAt)}</td>
                   <td className="px-4 py-3">
-                    <p className="font-semibold text-slate-900">{row.storeName}</p>
-                    <p className="text-xs text-slate-500">{row.storeId}</p>
+                    {row.storeId ? <Link className="font-semibold text-indigo-700" href={'/admin/stores/' + encodeURIComponent(row.storeId)}>{row.storeName}</Link> : row.storeName}
                   </td>
                   <td className="px-4 py-3 font-semibold">{row.label}</td>
                   <td className="px-4 py-3 font-mono text-xs">{row.reference}</td>

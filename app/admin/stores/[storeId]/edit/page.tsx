@@ -1,3 +1,5 @@
+import StoreSettlementEditor from '@/components/admin/StoreSettlementEditor';
+import { getAuthenticatedAdminSession } from '@/lib/admin-session-server';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { ArrowLeft, Save, Store } from 'lucide-react';
@@ -94,8 +96,10 @@ async function loadStore(storeId: string) {
 async function updateStore(formData: FormData) {
   'use server';
 
+  const session = await getAuthenticatedAdminSession();
+  if (!session || session.scope !== 'platform' || !['super_admin', 'ops_admin'].includes(session.role)) redirect('/admin');
   const storeId = formText(formData, 'storeId');
-  if (!storeId) return;
+  if (!/^[A-Za-z0-9_-]{1,180}$/.test(storeId)) return;
 
   const now = new Date().toISOString();
   const displayName = formText(formData, 'displayName');
@@ -270,7 +274,8 @@ async function updateStore(formData: FormData) {
       action: 'store_profile_edit',
       storeId,
       displayName,
-      actor: 'sedifexadmin',
+      actor: session.email,
+      actorRole: session.role,
       createdAt: now,
     }),
   ]);
@@ -309,6 +314,8 @@ function SelectField({ label, name, defaultValue, options }: { label: string; na
 }
 
 export default async function EditStorePage({ params }: { params: Params }) {
+  const session = await getAuthenticatedAdminSession();
+  if (!session || session.scope !== 'platform' || !['super_admin', 'ops_admin'].includes(session.role)) redirect('/admin');
   const { storeId } = await params;
   const decodedStoreId = decodeURIComponent(storeId);
   const data = await loadStore(decodedStoreId);
@@ -345,6 +352,8 @@ export default async function EditStorePage({ params }: { params: Params }) {
           This form updates the common public fields in both /stores and /storeSettings so the admin list, marketplace profile, and integrations can use the same clean store name and contact data.
         </p>
       </section>
+
+      <StoreSettlementEditor storeId={decodedStoreId} canEdit={session.role === 'super_admin'} />
 
       <form action={updateStore} className="space-y-6">
         <input type="hidden" name="storeId" value={decodedStoreId} />

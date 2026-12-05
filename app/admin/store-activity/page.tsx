@@ -1,3 +1,7 @@
+import { redirect } from 'next/navigation';
+import { getAuthenticatedAdminSession } from '@/lib/admin-session-server';
+import RecentAdminActivity from '@/components/admin/RecentAdminActivity';
+import { buildActivityStoreNames } from '@/lib/activity-labels';
 import Link from 'next/link';
 import { Activity, AlertTriangle, ArrowUpRight, Clock3, Search, Store } from 'lucide-react';
 import { SectionCard, StatCard, StatusBadge } from '../../../components/admin/ui';
@@ -319,6 +323,8 @@ async function loadData() {
       if (config.amount) revenue.set(ownerId, (revenue.get(ownerId) || 0) + event.amount);
     });
   });
+  const fallback = await safeRead('publicStores');
+  const storeNames = buildActivityStoreNames(fallback.documents, [...profiles.values()]);
   const ids = new Set([...profiles.keys(), ...rawEvents.keys()]);
   const stores = [...ids].map((id) => {
     const profile = profiles.get(id) || { id };
@@ -326,7 +332,7 @@ async function loadData() {
     const lastAt = recentEvents[0]?.at || recordTime(profile);
     const days = lastAt ? (Date.now() - lastAt) / 86_400_000 : Infinity;
     const status: StoreActivityRow['status'] = !lastAt ? 'empty' : days <= 2 ? 'active' : days <= 14 ? 'warm' : 'quiet';
-    return { id, name: field(profile, ['displayName', 'storeName', 'name', 'businessName'], id), contact: field(profile, ['publicEmail', 'email', 'ownerEmail', 'contactEmail'], 'Not set'), phone: field(profile, ['publicPhone', 'phone', 'phoneNumber', 'contactPhone'], 'Not set'), status, lastAt, totalRecords: counts.get(id) || 0, revenue: revenue.get(id) || 0, recentEvents } satisfies StoreActivityRow;
+    return { id, name: storeNames.get(id) || 'Unknown store', contact: field(profile, ['publicEmail', 'email', 'ownerEmail', 'contactEmail'], 'Not set'), phone: field(profile, ['publicPhone', 'phone', 'phoneNumber', 'contactPhone'], 'Not set'), status, lastAt, totalRecords: counts.get(id) || 0, revenue: revenue.get(id) || 0, recentEvents } satisfies StoreActivityRow;
   }).sort((a, b) => (b.lastAt || 0) - (a.lastAt || 0));
   return { error: results.find((result) => result.error)?.error || null, stores, events: stores.flatMap((store) => store.recentEvents.map((event) => ({ ...event, description: `${store.name}: ${event.description}` }))).sort((a, b) => (b.at || 0) - (a.at || 0)) };
 }
@@ -336,6 +342,8 @@ function badgeTone(status: StoreActivityRow['status']): 'green' | 'yellow' | 're
 }
 
 export default async function StoreActivityPage({ searchParams }: { searchParams: SearchParams }) {
+  const session = await getAuthenticatedAdminSession();
+  if (!session || session.scope !== 'platform') redirect('/admin');
   const params = await searchParams;
   const query = (params.q || '').trim().toLowerCase();
   const data = await loadData();
@@ -374,16 +382,17 @@ export default async function StoreActivityPage({ searchParams }: { searchParams
   const totalRecords = data.stores.reduce((sum, store) => sum + store.totalRecords, 0);
   return <div className="space-y-6">
     <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"><StatCard label="Stores tracked" value={String(data.stores.length)} delta={`${active} active or warm`} /><StatCard label="Business actions" value={String(data.events.length)} delta="Sales, bookings, customers and real edits" /><StatCard label="Tracked revenue" value={money(totalRevenue)} delta="Paid order and booking records" /><StatCard label="Raw records" value={String(totalRecords)} delta="Before duplicate and sync-noise cleanup" /></section>
+    <RecentAdminActivity storeNames={new Map(data.stores.map(store => [store.id, store.name]))} />
     {data.error ? <section className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800"><div className="flex gap-3"><AlertTriangle className="h-5 w-5" /><p>{data.error}</p></div></section> : null}
     <section className="grid gap-6 xl:grid-cols-[1.8fr_0.8fr]">
       <SectionCard title="What each store actually did" action={<Link href="/admin/payments" className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600">Open payments <ArrowUpRight className="h-3.5 w-3.5" /></Link>}>
         <form className="mb-4 flex flex-col gap-3 sm:flex-row" action="/admin/store-activity"><label className="relative flex-1"><Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" /><input name="q" defaultValue={params.q || ''} placeholder="Search store, sale, booking, customer or product" className="w-full rounded-2xl border border-slate-200 bg-white py-3 pl-11 pr-4 text-sm outline-none focus:border-indigo-300 focus:ring-4 focus:ring-indigo-100" /></label><button className="rounded-2xl bg-slate-950 px-5 py-3 text-sm font-bold text-white">Search</button></form>
         <div className="divide-y divide-slate-200 overflow-hidden rounded-2xl border border-slate-200">{stores.length === 0 ? <div className="p-8 text-center text-sm text-slate-500">No store activity matches this search.</div> : stores.map((store) => <div key={store.id} className="grid gap-4 p-4 xl:grid-cols-[1fr_0.5fr_0.7fr_1.6fr_0.55fr]">
-          <Link href={`/admin/stores/${encodeURIComponent(store.id)}`} className="flex min-w-0 gap-3"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600"><Store className="h-4 w-4" /></span><div className="min-w-0"><p className="truncate font-semibold text-slate-950">{store.name}</p><p className="truncate text-xs text-slate-500">{store.contact} · {store.phone}</p><p className="truncate text-xs text-slate-400">{store.id}</p></div></Link>
+          <Link href={`/admin/stores/${encodeURIComponent(store.id)}`} className="flex min-w-0 gap-3"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600"><Store className="h-4 w-4" /></span><div className="min-w-0"><p className="truncate font-semibold text-slate-950">{store.name}</p><p className="truncate text-xs text-slate-500">{store.contact} · {store.phone}</p></div></Link>
           <div><StatusBadge tone={badgeTone(store.status)}>{store.status === 'empty' ? 'No activity' : store.status}</StatusBadge></div><div><p className="font-medium text-slate-900">{age(store.lastAt)}</p><p className="text-xs text-slate-500">{date(store.lastAt)}</p><p className="mt-1 text-xs text-slate-400">{store.totalRecords} raw records</p></div>
           <div className="space-y-2">{store.recentEvents.slice(0, 5).map((event) => <Link key={event.id} href={event.href} className="block rounded-2xl bg-slate-50 p-3 hover:bg-slate-100"><div className="flex items-start justify-between gap-2"><p className="font-semibold text-slate-900">{event.action}</p><StatusBadge tone={event.tone}>{age(event.at)}</StatusBadge></div><p className="mt-1 text-xs leading-5 text-slate-600">{event.description}</p>{event.moduleId === 'bookings' ? <p className="mt-1 text-xs text-slate-600">{bookingEmailDetail(event)}</p> : null}<p className="mt-1 text-[11px] text-slate-400">{event.moduleLabel} · {event.recordId}</p></Link>)}{store.recentEvents.length > 5 ? <p className="text-xs text-slate-500">+{store.recentEvents.length - 5} more business actions</p> : null}</div><div className="font-semibold text-slate-950">{money(store.revenue)}</div></div>)}</div>
       </SectionCard>
-      <div className="space-y-6"><SectionCard title="Latest business actions"><div className="space-y-3">{data.events.slice(0, 12).map((event) => <Link key={event.id} href={event.href} className="block rounded-2xl bg-slate-50 p-4 text-sm hover:bg-slate-100"><div className="flex items-start justify-between gap-3"><div><p className="font-semibold text-slate-950">{event.action}</p><p className="mt-1 text-xs leading-5 text-slate-600">{event.description}</p>{event.moduleId === 'bookings' ? <p className="mt-1 text-xs text-slate-600">{bookingEmailDetail(event)}</p> : null}</div><StatusBadge tone={event.tone}>{age(event.at)}</StatusBadge></div><p className="mt-2 flex items-center gap-1 text-[11px] text-slate-400"><Clock3 className="h-3 w-3" /> {date(event.at)}</p></Link>)}</div></SectionCard><SectionCard title="How activity is classified"><div className="flex gap-3 rounded-2xl bg-indigo-50 p-4 text-sm text-indigo-900"><Activity className="h-5 w-5 shrink-0" /><p>Paid orders and confirmed bookings are shown as sales or booking actions. Product and public-catalog writes at the same time for the same item are treated as inventory sync and hidden, while genuine standalone catalog edits remain visible.</p></div></SectionCard></div>
+      <div className="space-y-6"><SectionCard title="Latest business actions"><div className="space-y-3">{(query ? stores.flatMap(store => store.recentEvents).sort((a, b) => (b.at || 0) - (a.at || 0)) : data.events).slice(0, 12).map((event) => <Link key={event.id} href={event.href} className="block rounded-2xl bg-slate-50 p-4 text-sm hover:bg-slate-100"><div className="flex items-start justify-between gap-3"><div><p className="font-semibold text-slate-950">{event.action}</p><p className="mt-1 text-xs leading-5 text-slate-600">{event.description}</p>{event.moduleId === 'bookings' ? <p className="mt-1 text-xs text-slate-600">{bookingEmailDetail(event)}</p> : null}</div><StatusBadge tone={event.tone}>{age(event.at)}</StatusBadge></div><p className="mt-2 flex items-center gap-1 text-[11px] text-slate-400"><Clock3 className="h-3 w-3" /> {date(event.at)}</p></Link>)}</div></SectionCard><SectionCard title="How activity is classified"><div className="flex gap-3 rounded-2xl bg-indigo-50 p-4 text-sm text-indigo-900"><Activity className="h-5 w-5 shrink-0" /><p>Paid orders and confirmed bookings are shown as sales or booking actions. Product and public-catalog writes at the same time for the same item are treated as inventory sync and hidden, while genuine standalone catalog edits remain visible.</p></div></SectionCard></div>
     </section>
   </div>;
 }
