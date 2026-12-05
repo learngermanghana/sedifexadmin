@@ -1,6 +1,6 @@
 import { paymentPresentation, recordAmounts } from './record-status';
 
-export type PaymentSource = 'orders' | 'checkout' | 'booking' | 'cash' | 'pos';
+export type PaymentSource = 'orders' | 'checkout' | 'booking' | 'cash' | 'pos' | 'admin_manual';
 export type PaymentDoc = Record<string, unknown>;
 export type PaymentInput = { source: PaymentSource; doc: PaymentDoc };
 export type PaymentChannel = 'booking' | 'quick_pay' | 'manual' | 'website' | 'pos' | 'other';
@@ -28,8 +28,8 @@ export function paymentRow({source, doc}: PaymentInput) {
   const descriptor = [doc.sourceChannel, doc.source_channel, doc.source, doc.recordType, doc.orderType, m.sourceChannel, m.quickPayType].map(v => str(v).toLowerCase()).join(' ');
   const method = str(doc.paymentMethod, doc.payment_method, p.method, doc.paymentCollectionMode);
   const provider = str(doc.paymentProvider, doc.payment_provider, p.provider);
-  const storeOnly = source === 'cash' || source === 'pos' || doc.storeOnly === true || doc.excludedFromSedifexSettlement === true || /cash|offline|store_direct/.test(method.toLowerCase()) || /quick_pay_cash|manual_cash/.test(descriptor);
-  const channel: PaymentChannel = source === 'booking' || bookingId || /booking|appointment/.test(descriptor) ? 'booking'
+  const storeOnly = source === 'admin_manual' || source === 'cash' || source === 'pos' || doc.storeOnly === true || doc.excludedFromSedifexSettlement === true || /cash|offline|store_direct/.test(method.toLowerCase()) || /quick_pay_cash|manual_cash/.test(descriptor);
+  const channel: PaymentChannel = source === 'admin_manual' ? 'manual' : source === 'booking' || bookingId || /booking|appointment/.test(descriptor) ? 'booking'
     : /quick[_ -]?pay/.test(descriptor) || m.quickPay === true ? 'quick_pay'
     : source === 'pos' ? 'pos' : storeOnly || /manual/.test(descriptor) ? 'manual'
     : /website|wordpress|client/.test(descriptor) ? 'website' : 'other';
@@ -45,11 +45,11 @@ export function paymentRow({source, doc}: PaymentInput) {
   const failed = ['failed','cancelled','refunded'].includes(state.state);
   const received = failed ? null : ['paid','partial'].includes(state.state) ? (source === 'pos' && total !== null && explicitReceived !== null ? Math.min(total, explicitReceived) : explicitReceived ?? amounts.received) : null;
   const outstanding = source === 'booking' ? (state.state === 'paid' ? 0 : num(doc.amountOutstanding, doc.amount_outstanding, p.amountOutstanding, total !== null && received !== null ? Math.max(0,total-received) : null)) : null;
-  const evidence = storeOnly || source === 'pos' ? 'Store recorded · not Paystack verification'
+  const evidence = source === 'admin_manual' ? 'Admin recorded · external receipt, not provider verified' : storeOnly ? 'Store recorded · not Paystack verification'
     : source === 'booking' ? 'Booking summary · may include multiple payments'
     : state.state === 'paid' && explicitRef && /paystack/i.test(provider) ? 'Paystack status recorded' : 'Payment record · not independently verified';
-  const time = [doc.paymentUpdatedAt, doc.updatedAt, doc.updateTime, doc.createdAtServer, doc.createdAt, doc.createTime].map(millis).find(v=>v>0) || 0;
-  return {key: path || source + ':' + id, source, storeId, storeName:str(doc.storeName,doc.merchantName), reference, explicitRef, bookingId, channel, method, provider, storeOnly,
+  const time = [doc.paymentUpdatedAt, doc.updatedAt, doc.updateTime, doc.createdAtServer, doc.createdAt, doc.createTime].map(millis).find(v=>v>0&&v<8.64e15) || 0;
+  return {id, recordedBy:str(doc.recordedBy), note:str(doc.note), receivedOn:str(doc.receivedOn), purpose:str(doc.purpose), key: path || source + ':' + id, source, storeId, storeName:str(doc.storeName,doc.merchantName), reference, explicitRef, bookingId, channel, method, provider, storeOnly,
     customer:str(c.name,doc.customerName,doc.name), contact:str(c.email,doc.customerEmail,c.phone,doc.customerPhone),
     item:str(doc.serviceName,doc.itemName,doc.productName,item.name,item.itemName),
     total,received,outstanding,currency:amounts.currency,state:state.state,status:state.label,tone:state.tone,evidence,time};
@@ -57,12 +57,12 @@ export function paymentRow({source, doc}: PaymentInput) {
 export type PaymentRow = ReturnType<typeof paymentRow>;
 export function unifyPayments(inputs: PaymentInput[]): PaymentRow[] {
   const selected = new Map<string, PaymentRow>();
-  const priority: Record<PaymentSource,number> = {checkout:1,orders:3,cash:4,booking:2,pos:2};
+  const priority: Record<PaymentSource,number> = {checkout:1,orders:3,cash:4,booking:2,pos:2,admin_manual:5};
   for (const input of inputs) {
     const row = paymentRow(input);
     // Booking aggregates and POS receipts are not individual online payment attempts.
     // Never deduplicate across stores or based solely on a booking ID.
-    const key = row.source === 'booking' || row.source === 'pos' || !row.storeId || !row.explicitRef
+    const key = row.source === 'admin_manual' || row.source === 'booking' || row.source === 'pos' || !row.storeId || !row.explicitRef
       ? row.source + ':' + row.key
       : row.storeId + ':' + row.reference;
     const old = selected.get(key);

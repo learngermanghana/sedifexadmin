@@ -19,6 +19,7 @@ const titleMap: Record<string, { title: string; description: string }> = {
   '/admin/catalog-repair': { title: 'Catalog Repair', description: 'Rebuild public marketplace listings for each store.' },
   '/admin/client-items': { title: 'Add Client Item', description: 'Create a product, service, or course for an authorized client workspace without using client credentials.' },
   '/admin/bookings': { title: 'Bookings', description: 'Review website bookings and payment-confirmation state across client workspaces.' },
+  '/admin/subscriptions': { title: 'Subscriptions', description: 'Review business plans, renewals and Sedifex subscription receipts separately from merchant payments.' },
   '/admin/payments': { title: 'Payments', description: 'Track bookings, Quick Pay, website payments and manually recorded payments across client workspaces.' },
   '/admin/checkout-health': { title: 'Checkout Health', description: 'Diagnose store setup, payment, environment, and webhook issues.' },
   '/admin/deliveries': { title: 'Webhook Logs', description: 'Inspect technical webhook events, failures, retries and replay actions; not physical delivery.' },
