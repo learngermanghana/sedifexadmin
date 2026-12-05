@@ -13,7 +13,6 @@ import {
   Mail,
   Clapperboard,
   PlusCircle,
-  ShoppingBag,
   Store,
   Users,
   Webhook,
@@ -30,14 +29,14 @@ const groups: { label: string; items: Item[] }[] = [
       { href: '/admin/store-activity', label: 'Workspace Activity', icon: Activity },
       { href: '/admin/client-items', label: 'Add Client Item', icon: PlusCircle },
       { href: '/admin/bookings', label: 'Bookings', icon: CalendarDays },
-      { href: '/admin/orders', label: 'Orders & Payments', icon: ShoppingBag },
       { href: '/admin/customers', label: 'Customer Records', icon: Users },
     ],
   },
   {
     label: 'Finance',
     items: [
-      { href: '/admin/platform-activity', label: 'Transaction Activity', icon: CreditCard },
+      { href: '/admin/payments', label: 'Payments', icon: CreditCard },
+      { href: '/admin/platform-activity', label: 'Transaction Activity', icon: Activity },
     ],
   },
   {
@@ -73,7 +72,7 @@ export default function Sidebar({ mobileOpen, onMobileClose }: { mobileOpen: boo
           <div key={group.label}>
             <p className="px-3 pb-2 text-xs font-semibold uppercase tracking-wider text-slate-500">{group.label}</p>
             <div className="space-y-1">
-              {group.items.filter((item) => item.href !== '/admin/ai-studio' || mayUseStudio).map((item) => {
+              {group.items.filter((item) => (item.href !== '/admin/ai-studio' || mayUseStudio) && (item.href !== '/admin/payments' || (scope === 'platform' && ['super_admin','ops_admin','support','analyst'].includes(role)))).map((item) => {
                 const Icon = item.icon;
                 const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
                 return (
