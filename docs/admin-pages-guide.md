@@ -90,34 +90,7 @@ After login, the app redirects to:
 
 ---
 
-## Overview page
-
-Path: `/admin`
-
-Purpose: The operations home page for Sedifex client businesses, payment exceptions, and manual settlements.
-
-Shows:
-- Business workspaces loaded from `stores` and `storeSettings`
-- Failed payment records from `integrationOrders`
-- Website bookings from `integrationBookings`
-- Pending store payouts and recorded fees from `manualSettlements`
-- Failed technical webhooks from `webhookDeliveries`
-- Quick links to analytics, settlements, business profiles, and marketing
-
-Important: Merchants fulfill their own orders. Do **not** label orders as delayed deliveries or offer platform admins physical fulfillment controls on the overview.
-
-Money rules: paid order value belongs to merchants and is **not** Sedifex revenue. Only the `sedifexFee` field from manually recorded settlement ledgers is shown as a partial fee indicator, not total platform income.
-
-Coverage: The dashboard reads a capped set of records in document-ID order. Treat displayed figures as operational snapshots, not accounting totals.
-
-## Business Analytics page
-
-Path: `/admin/analytics`
-
-Purpose: Analyze loaded business order, booking, failed payment and manual settlement records for the selected period (7, 30, or 90 days). This replaces the old Sedifex Market traffic analytics interface.
-
-Reporting is bounded and explicitly labeled: the date filter applies only to the loaded Firestore records. Do not use these values for payout reconciliation or final accounting.
-
+The admin entry opens Client Workspaces for users with access to that page and Transaction Activity for other signed-in roles.
 
 ---
 
@@ -231,44 +204,6 @@ Shows:
 - Products needing marketplace review
 
 Use this page when products do not appear correctly on SedifexMarket homepage, search, category pages, or public store pages.
-
----
-
-## Products page
-
-Path:
-
-```text
-/admin/products
-```
-
-Purpose:
-
-Checks product data quality and compares Sedifex product records with the public marketplace records.
-
-Main collections:
-
-```text
-products
-publicProducts
-```
-
-Shows:
-
-- Products loaded
-- Public product records
-- Visible public products
-- Products needing review
-- Missing image
-- Missing price
-- Missing description
-- Missing category
-- Zero-stock physical products
-- Products missing from publicProducts
-- Physical products vs services
-- Recently loaded products
-
-Use this page before marketplace campaigns, Google Shopping syncs, or debugging missing products.
 
 ---
 
@@ -602,14 +537,11 @@ Add read-only environment checks so operators know what is missing without expos
 
 ## Recommended daily workflow
 
-1. Open `/admin` for pending manual payouts, payment exceptions and webhook failures.
-2. Review `/admin/settlements` and verify outstanding payout ledger entries.
-3. Open `/admin/stores` for client business setup or subscription questions.
-4. Use `/admin/analytics` and `/admin/platform-activity` to examine business activity, not marketplace traffic.
-5. Investigate payment configuration in `/admin/checkout-health`.
-6. Use `/admin/marketing` for Sedifex Team communication.
-
-Do not use admin settlement or overview screens to change merchant shipping/delivery statuses. Existing legacy pages may remain routable during migration but are not surfaced as core navigation.
+1. Open `/admin/orders` for payment exceptions and `/admin/deliveries` for webhook failures.
+2. Open `/admin/stores` for client business setup or subscription questions.
+3. Use `/admin/platform-activity` to examine business activity.
+4. Investigate payment configuration in `/admin/checkout-health`.
+5. Use `/admin/marketing` for Sedifex Team communication.
 
 
 ---

@@ -184,7 +184,6 @@ async function createClientItem(formData: FormData) {
     });
 
     revalidatePath('/admin/client-items');
-    revalidatePath('/admin/products');
     revalidatePath('/admin/stores');
     message = `${name} was created for the selected client workspace.`;
   } catch (error) {
