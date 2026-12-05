@@ -8,7 +8,7 @@ import { useAdminContext } from './admin-context';
 const items = [
   { href: '/admin/platform-activity', label: 'Platform Activity', icon: Activity, scopes: ['platform'] },
   { href: '/admin/stores', label: 'Stores', icon: Store, scopes: ['platform', 'store'] },
-  { href: '/admin/orders', label: 'Orders', icon: ShoppingBag, scopes: ['platform', 'store'] },
+  { href: '/admin/payments', label: 'Payments', icon: ShoppingBag, scopes: ['platform'] },
 ];
 
 export default function AdminSidebar() {

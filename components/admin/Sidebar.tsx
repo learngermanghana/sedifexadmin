@@ -13,7 +13,6 @@ import {
   Mail,
   Clapperboard,
   PlusCircle,
-  ShoppingBag,
   Store,
   Users,
   Webhook,
@@ -30,14 +29,14 @@ const groups: { label: string; items: Item[] }[] = [
       { href: '/admin/store-activity', label: 'Workspace Activity', icon: Activity },
       { href: '/admin/client-items', label: 'Add Client Item', icon: PlusCircle },
       { href: '/admin/bookings', label: 'Bookings', icon: CalendarDays },
-      { href: '/admin/orders', label: 'Orders & Payments', icon: ShoppingBag },
       { href: '/admin/customers', label: 'Customer Records', icon: Users },
     ],
   },
   {
     label: 'Finance',
     items: [
-      { href: '/admin/platform-activity', label: 'Transaction Activity', icon: CreditCard },
+      { href: '/admin/payments', label: 'Payments', icon: CreditCard },
+      { href: '/admin/platform-activity', label: 'Transaction Activity', icon: Activity },
     ],
   },
   {

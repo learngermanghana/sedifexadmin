@@ -113,8 +113,8 @@ export function DashboardOrderFollowUp({ orders }: { orders: FollowUpOrder[] }) 
           </div>
         </div>
       ))}
-      <Link href="/admin/orders" className="inline-flex rounded-2xl bg-slate-950 px-4 py-2 text-xs font-bold text-white hover:bg-slate-800">
-        Open full Orders page
+      <Link href="/admin/payments" className="inline-flex rounded-2xl bg-slate-950 px-4 py-2 text-xs font-bold text-white hover:bg-slate-800">
+        Open Payments page
       </Link>
     </div>
   );

@@ -326,8 +326,8 @@ async function loadCheckoutHealth() {
       title: `Failed checkout/order: ${id}`,
       storeId: orderStoreId,
       cause: `Latest status: ${orderStatus(order) || 'unknown'}.`,
-      fix: 'Open the order, check item IDs, store ID, merchant token, and payment provider response.',
-      href: '/admin/orders',
+      fix: 'Open the payment register, check item IDs, store ID, merchant token, and payment provider response.',
+      href: '/admin/payments',
     });
   });
 
@@ -495,8 +495,8 @@ export default async function CheckoutHealthPage() {
             <Link href="/admin/stores" className="block rounded-2xl border border-slate-200 p-4 font-semibold text-slate-800 transition hover:bg-slate-50">
               Store directory
             </Link>
-            <Link href="/admin/orders" className="block rounded-2xl border border-slate-200 p-4 font-semibold text-slate-800 transition hover:bg-slate-50">
-              Orders and payments
+            <Link href="/admin/payments" className="block rounded-2xl border border-slate-200 p-4 font-semibold text-slate-800 transition hover:bg-slate-50">
+              Payments
             </Link>
             <Link href="/admin/deliveries" className="block rounded-2xl border border-slate-200 p-4 font-semibold text-slate-800 transition hover:bg-slate-50">
               Webhook deliveries
