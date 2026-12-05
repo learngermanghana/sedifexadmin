@@ -6,20 +6,16 @@ import { usePathname } from 'next/navigation';
 import { useAdminContext } from './admin-context';
 import {
   Activity,
-  BarChart3,
   CreditCard,
   CalendarDays,
   ChevronRight,
   CircleAlert,
-  House,
   Mail,
-  Package,
   Clapperboard,
   PlusCircle,
   ShoppingBag,
   Store,
   Users,
-  WalletCards,
   Webhook,
   X,
 } from 'lucide-react';
@@ -28,19 +24,11 @@ type Item = { href: string; label: string; icon: ComponentType<{ className?: str
 
 const groups: { label: string; items: Item[] }[] = [
   {
-    label: 'Dashboard',
-    items: [
-      { href: '/admin', label: 'Overview', icon: House },
-      { href: '/admin/analytics', label: 'Business Analytics', icon: BarChart3 },
-    ],
-  },
-  {
     label: 'Businesses',
     items: [
       { href: '/admin/stores', label: 'Client Workspaces', icon: Store },
       { href: '/admin/store-activity', label: 'Workspace Activity', icon: Activity },
       { href: '/admin/client-items', label: 'Add Client Item', icon: PlusCircle },
-      { href: '/admin/products', label: 'Products & Services', icon: Package },
       { href: '/admin/bookings', label: 'Bookings', icon: CalendarDays },
       { href: '/admin/orders', label: 'Orders & Payments', icon: ShoppingBag },
       { href: '/admin/customers', label: 'Customer Records', icon: Users },
@@ -49,7 +37,6 @@ const groups: { label: string; items: Item[] }[] = [
   {
     label: 'Finance',
     items: [
-      { href: '/admin/settlements', label: 'Settlements', icon: WalletCards },
       { href: '/admin/platform-activity', label: 'Transaction Activity', icon: CreditCard },
     ],
   },
@@ -88,7 +75,7 @@ export default function Sidebar({ mobileOpen, onMobileClose }: { mobileOpen: boo
             <div className="space-y-1">
               {group.items.filter((item) => item.href !== '/admin/ai-studio' || mayUseStudio).map((item) => {
                 const Icon = item.icon;
-                const active = pathname === item.href || (item.href !== '/admin' && pathname.startsWith(`${item.href}/`));
+                const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
                 return (
                   <Link
                     key={`${group.label}-${item.label}`}

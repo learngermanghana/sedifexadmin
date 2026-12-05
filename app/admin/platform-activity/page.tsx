@@ -1,5 +1,4 @@
 import type { ComponentType } from 'react';
-import Link from 'next/link';
 import { Activity, Banknote, CreditCard, Database, Package, ReceiptText, Store, Users } from 'lucide-react';
 import { SectionCard, StatusBadge } from '../../../components/admin/ui';
 import { getFirebaseEnvStatus, listFirestoreCollectionGroupDocuments, listFirestoreDocuments } from '../../../lib/firebase-admin';
@@ -355,9 +354,6 @@ export default async function PlatformActivityPage() {
             Track all store activity from the admin repo. Store-only cash/manual activity is visible for usage analysis, but it is separated from Sedifex settlement money.
           </p>
         </div>
-        <Link href="/admin/settlements" className="inline-flex rounded-2xl bg-slate-950 px-4 py-3 text-sm font-semibold text-white hover:bg-slate-800">
-          Open settlements
-        </Link>
       </div>
 
       {collectionErrors.length ? (

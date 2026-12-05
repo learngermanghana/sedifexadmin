@@ -246,11 +246,10 @@ function eventFor(record: RecordDoc, moduleId: string, moduleLabel: string, owne
   } else if (moduleId === 'products' || moduleId === 'publicProducts') {
     action = 'Updated product or inventory';
     description = `${subject} changed in the ${moduleId === 'publicProducts' ? 'public catalog' : 'store catalog'}.`;
-    href = '/admin/products';
   } else if (moduleId === 'publicListings' || moduleId === 'catalogItems') {
-    action = 'Updated marketplace listing'; description = `${subject} changed in marketplace records.`; href = '/admin/products';
+    action = 'Updated marketplace listing'; description = `${subject} changed in marketplace records.`;
   } else if (moduleId === 'services' || moduleId === 'courses') {
-    action = moduleId === 'services' ? 'Updated service' : 'Updated course'; description = `${subject} changed in the catalog.`; href = '/admin/products';
+    action = moduleId === 'services' ? 'Updated service' : 'Updated course'; description = `${subject} changed in the catalog.`;
   } else if (moduleId === 'storeProfiles') {
     action = 'Updated store profile'; tone = 'yellow';
     description = `${field(record, ['displayName', 'storeName', 'name', 'businessName'], ownerId)} profile is available in Sedifex.`;
@@ -267,7 +266,6 @@ function eventFor(record: RecordDoc, moduleId: string, moduleLabel: string, owne
     action = eventName.replace(/[_.-]+/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
     description = `Client action recorded${subject !== 'Item' ? ` for ${subject}` : ''}.`;
     tone = /paid|checkout|cart|whatsapp|phone/.test(eventName) ? 'green' : 'blue';
-    href = '/admin/analytics';
   }
 
   return { id: `${moduleId}-${ownerId}-${recordId}`, storeId: ownerId, moduleId, moduleLabel, action, description, recordId, bookingKeys: moduleId === 'bookings' ? [...new Set([recordId, text(record.bookingId), text(record.booking_id), text(record.reference), text(record.bookingReference)].filter(Boolean))] : undefined, subject, amount: total, at, href, tone };
