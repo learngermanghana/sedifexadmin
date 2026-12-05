@@ -46,7 +46,7 @@ export async function POST(req:Request){
     if(legacySync(store))return fail('Legacy automatic bank synchronization is configured. Use the existing merchant payout setup until that legacy configuration is reconciled.',409);
     if(body.confirm!==true||body.revision!==revision)return fail('Verify current details and confirm before saving. Reload if the setup changed.',409);
     const reason=str(body.reason);
-    if(reason.length<8||reason.length>300)return fail('Enter a change reason (8–300 characters).');
+    if(reason.length<8||reason.length>300||/\d{8,}/.test(reason))return fail('Enter a change reason (8–300 characters), without account numbers.');
     let account=live.data;
     if(action==='edit'){
       const bank=str(body.bank),number=str(body.accountNumber);
@@ -56,7 +56,7 @@ export async function POST(req:Request){
       if(!changed.ok)return fail('Paystack rejected the payout update (HTTP '+changed.status+'). No local routing was changed.',502);
       providerUpdated=true;
       const refreshed=await provider(code,secret);
-      if(!refreshed.ok||!providerMatches(refreshed.data,storeId,code)||maskedAccount(refreshed.data)!==number.slice(-4))return fail('Paystack update may have succeeded. Verify the account in Paystack before retrying; local routing was not changed.',409);
+      if(!refreshed.ok||!providerMatches(refreshed.data,storeId,code)||String(refreshed.data.account_number??'')!==number)return fail('Paystack update may have succeeded. Verify the account in Paystack before retrying; local routing was not changed.',409);
       account=refreshed.data;
     }
     const commission=account.percentage_charge;
@@ -65,7 +65,7 @@ export async function POST(req:Request){
     const patch={provider:'paystack',settlementMode:'subaccount',paystackSubaccountCode:code,subaccountCode:code,status:'active',active:true,percentageCharge:commission,commissionControlledBy:'sedifex',accountName:str(account.account_name)||null,accountNumberLast4:last4,settlementBank:str(account.settlement_bank)||null,updatedAt:FieldValue.serverTimestamp()};
     await db.runTransaction(async tx=>{
       const current=await tx.getAll(...refs);
-      if(current.some((s,i)=>!s.updateTime?.isEqual(snaps[i].updateTime!)&&Boolean(s.updateTime||snaps[i].updateTime)))throw new Error('concurrent-change');
+      if(current.some((s,i)=>s.updateTime&&snaps[i].updateTime ? !s.updateTime.isEqual(snaps[i].updateTime!) : Boolean(s.updateTime||snaps[i].updateTime)))throw new Error('concurrent-change');
       tx.set(refs[0],{paymentRouting:patch,paystackSubaccountCode:code},{merge:true});
       tx.set(refs[1],{paymentRouting:patch,paystackSubaccountCode:code},{merge:true});
       tx.set(refs[2],{storeId,provider:'paystack',status:'active',subaccountCode:code,active:true,currency:'GHS',isVerified:account.is_verified===true,percentageCharge:commission,commissionControlledBy:'sedifex',accountName:patch.accountName,accountNumberLast4:last4,settlementBank:patch.settlementBank,updatedAt:FieldValue.serverTimestamp()},{merge:true});
