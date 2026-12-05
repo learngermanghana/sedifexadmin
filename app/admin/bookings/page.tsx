@@ -9,7 +9,7 @@ import { getAuthenticatedAdminSession } from '../../../lib/admin-session-server'
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 
-type SearchParams = Promise<{ q?: string; view?: string; page?: string }>;
+type SearchParams = Promise<{ q?: string; view?: string; page?: string; store?: string }>;
 type Doc = Record<string, unknown> & { id?: string; path?: string; createTime?: string | null; updateTime?: string | null };
 
 function record(value: unknown): Record<string, unknown> {
@@ -196,7 +196,7 @@ export default async function AdminBookingsPage({ searchParams }: { searchParams
   const view = ['attention', 'paid', 'checkout', 'all'].includes(params.view || '') ? params.view! : 'attention';
   const data = await loadData();
 
-  const all = [...data.bookings].sort((a, b) => createdAt(b) - createdAt(a));
+  const all = [...data.bookings].filter(row=>!params.store||storeId(row)===params.store).sort((a, b) => createdAt(b) - createdAt(a));
   const searched = query
     ? all.filter((row) => [
         ...bookingIdentity(row), customerName(row), customerContact(row), serviceName(row), storeId(row), data.stores.get(storeId(row)) || '',
@@ -214,7 +214,7 @@ export default async function AdminBookingsPage({ searchParams }: { searchParams
   const pageCount = Math.max(1, Math.ceil(filtered.length / 50));
   const requestedPage = Number(params.page);
   const page = Math.min(pageCount, Number.isFinite(requestedPage) ? Math.max(1, Math.floor(requestedPage)) : 1);
-  const pageHref = (target: number) => `/admin/bookings?${new URLSearchParams({ view, q: params.q || '', page: String(target) })}`;
+  const pageHref = (target: number) => `/admin/bookings?${new URLSearchParams({ view, q: params.q || '', store:params.store||'', page: String(target) })}`;
   const visibleBookings = filtered.slice((page - 1) * 50, page * 50);
   if (!data.error) {
     try {
@@ -288,12 +288,13 @@ export default async function AdminBookingsPage({ searchParams }: { searchParams
             <input name="q" defaultValue={params.q || ''} placeholder="Search booking reference, customer, store, phone, or email" className="w-full rounded-2xl border border-slate-200 bg-white py-3 pl-11 pr-4 text-sm" />
           </label>
           <input type="hidden" name="view" value={view} />
+          <input type="hidden" name="store" value={params.store||''}/> {params.store&&<Link href="/admin/bookings?view=all" className="text-sm text-indigo-700">Clear workspace filter</Link>}
           <button className="rounded-2xl bg-slate-950 px-5 py-3 text-sm font-bold text-white">Search</button>
         </form>
 
         <div className="mb-4 flex flex-wrap gap-2">
           {views.map(([key, label]) => (
-            <Link key={key} href={`/admin/bookings?view=${key}${query ? `&q=${encodeURIComponent(query)}` : ''}`} className={`rounded-full border px-4 py-2 text-xs font-semibold ${view === key ? 'border-slate-950 bg-slate-950 text-white' : 'border-slate-200 bg-white text-slate-700'}`}>
+            <Link key={key} href={`/admin/bookings?view=${key}${query ? `&q=${encodeURIComponent(query)}` : ''}${params.store ? '&store='+encodeURIComponent(params.store) : ''}`} className={`rounded-full border px-4 py-2 text-xs font-semibold ${view === key ? 'border-slate-950 bg-slate-950 text-white' : 'border-slate-200 bg-white text-slate-700'}`}>
               {label}
             </Link>
           ))}
@@ -331,7 +332,7 @@ export default async function AdminBookingsPage({ searchParams }: { searchParams
                     <td className="px-4 py-3 text-xs text-slate-500">{formatDate(createdAt(row))}</td>
                     <td className="px-4 py-3">
                       <p className="font-semibold text-slate-950">{serviceName(row)}</p>
-                      <p className="font-mono text-xs text-slate-500">{reference(row)}</p>
+                      <p className="font-mono text-xs text-slate-500">{reference(row)}</p>{owner&&<Link className="text-xs text-indigo-700" href={'/admin/payments?store='+encodeURIComponent(owner)+'&q='+encodeURIComponent(row.id||reference(row))}>Payment history</Link>}
                     </td>
                     <td className="px-4 py-3">
                       {owner ? <Link href={`/admin/stores/${encodeURIComponent(owner)}`} className="font-semibold text-indigo-600 hover:text-indigo-500">{data.stores.get(owner) || owner}</Link> : <span className="text-slate-500">Unknown</span>}

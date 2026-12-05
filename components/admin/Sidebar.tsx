@@ -7,12 +7,12 @@ import { useAdminContext } from './admin-context';
 import {
   Activity,
   CreditCard,
+  Wallet,
   CalendarDays,
   ChevronRight,
   CircleAlert,
   Mail,
   Clapperboard,
-  PlusCircle,
   Store,
   Users,
   Webhook,
@@ -23,11 +23,9 @@ type Item = { href: string; label: string; icon: ComponentType<{ className?: str
 
 const groups: { label: string; items: Item[] }[] = [
   {
-    label: 'Businesses',
+    label: 'Business Management',
     items: [
       { href: '/admin/stores', label: 'Client Workspaces', icon: Store },
-      { href: '/admin/store-activity', label: 'Workspace Activity', icon: Activity },
-      { href: '/admin/client-items', label: 'Add Client Item', icon: PlusCircle },
       { href: '/admin/bookings', label: 'Bookings', icon: CalendarDays },
       { href: '/admin/customers', label: 'Customer Records', icon: Users },
     ],
@@ -36,7 +34,7 @@ const groups: { label: string; items: Item[] }[] = [
     label: 'Finance',
     items: [
       { href: '/admin/payments', label: 'Payments', icon: CreditCard },
-      { href: '/admin/platform-activity', label: 'Transaction Activity', icon: Activity },
+      { href: '/admin/subscriptions', label: 'Subscriptions', icon: Wallet },
     ],
   },
   {
@@ -44,8 +42,10 @@ const groups: { label: string; items: Item[] }[] = [
     items: [{ href: '/admin/marketing', label: 'Marketing Center', icon: Mail }, { href: '/admin/ai-studio', label: 'AI Video Studio', icon: Clapperboard }],
   },
   {
-    label: 'Platform Health',
+    label: 'System',
     items: [
+      { href: '/admin/store-activity', label: 'Workspace Activity', icon: Activity },
+      { href: '/admin/platform-activity', label: 'Transaction Activity', icon: Activity },
       { href: '/admin/checkout-health', label: 'Checkout Health', icon: CircleAlert },
       { href: '/admin/deliveries', label: 'Webhook Logs', icon: Webhook },
     ],
@@ -72,7 +72,7 @@ export default function Sidebar({ mobileOpen, onMobileClose }: { mobileOpen: boo
           <div key={group.label}>
             <p className="px-3 pb-2 text-xs font-semibold uppercase tracking-wider text-slate-500">{group.label}</p>
             <div className="space-y-1">
-              {group.items.filter((item) => (item.href !== '/admin/ai-studio' || mayUseStudio) && (item.href !== '/admin/payments' || (scope === 'platform' && ['super_admin','ops_admin','support','analyst'].includes(role)))).map((item) => {
+              {group.items.filter((item) => (item.href !== '/admin/ai-studio' || mayUseStudio) && (!['/admin/payments','/admin/subscriptions'].includes(item.href) || (scope === 'platform' && ['super_admin','ops_admin','support','analyst'].includes(role)))).map((item) => {
                 const Icon = item.icon;
                 const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
                 return (
