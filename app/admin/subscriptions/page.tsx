@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { getAuthenticatedAdminSession } from '@/lib/admin-session-server';
-import { listAllFirestoreDocuments,listFirestoreCollectionGroupDocuments } from '@/lib/firebase-admin';
+import { readAdminLedger } from '@/lib/admin-ledger-reader';
+import { listAllFirestoreDocuments } from '@/lib/firebase-admin';
 import ManualPaymentForm from '@/components/admin/ManualPaymentForm';
 import { ExportPayments } from '@/components/admin/PaymentRegisterTools';
 import { formatRecordAmount } from '@/lib/record-status';
@@ -13,15 +14,16 @@ function date(v:unknown){const s=obj(v);const n=typeof v==='number'?v:typeof v==
 export default async function Subscriptions({searchParams}:{searchParams:Promise<{store?:string;notice?:string}>}){
  const session=await getAuthenticatedAdminSession();if(!session||session.scope!=='platform'||!['super_admin','ops_admin','support','analyst'].includes(session.role))redirect('/admin');
  const p=await searchParams;const canWrite=['super_admin','ops_admin'].includes(session.role);
- const [a,b,c]=await Promise.all([listAllFirestoreDocuments('stores').catch(()=>null),listAllFirestoreDocuments('storeSettings').catch(()=>null),listFirestoreCollectionGroupDocuments('adminPaymentRecords',1000).catch(()=>null)]);
+ const [a,b]=await Promise.all([listAllFirestoreDocuments('stores').catch(()=>null),listAllFirestoreDocuments('storeSettings').catch(()=>null)]);
  const map=new Map<string,Record<string,unknown>>();for(const d of [...(b?.documents||[]),...(a?.documents||[])]){const id=str(d.id);if(id)map.set(id,{...map.get(id),...d});}
  const stores=Array.from(map,([id,d])=>({id,name:str(d.displayName,d.storeName,d.businessName,d.name)||id}));
  const selected=stores.filter(s=>!p.store||s.id===p.store);
- const receipts=(c?.documents||[]).filter(d=>d.purpose==='subscription'&&(!p.store||d.storeId===p.store));
+ const ledger=await readAdminLedger(selected.map(s=>s.id));
+ const receipts=ledger.docs.filter(d=>d.purpose==='subscription'&&(!p.store||d.storeId===p.store));
  const notices:Record<string,string>={recorded:'Subscription receipt recorded; entitlement unchanged.',duplicate:'Reference already recorded.',invalid:'Check the form.',unknown_store:'Business not found.',failed:'Could not record receipt.'};
  const today=new Date().toISOString().slice(0,10);
  return <div className="space-y-5"><p className="rounded-xl border bg-white p-4 text-sm">Sedifex subscription revenue is separate from merchant collections. Existing billing data is shown as recorded; a manual receipt does not extend or activate a plan automatically.</p>
- {(!a||!b||!c||c.documents.length===1000)&&<p role="alert" className="rounded-xl bg-amber-50 p-4 text-sm">Some data is unavailable or capped; this is not a complete revenue statement.</p>}
+ {(!a||!b||!!ledger.warning)&&<p role="alert" className="rounded-xl bg-amber-50 p-4 text-sm">Some data is unavailable; this is not a complete revenue statement. {ledger.warning}</p>}
  {p.notice&&notices[p.notice]&&<p role="status">{notices[p.notice]}</p>}
  <form className="flex gap-3" action="/admin/subscriptions"><select name="store" defaultValue={p.store||''} className="rounded-lg border bg-white p-2"><option value="">All businesses</option>{stores.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select><button className="rounded-lg bg-slate-950 px-3 text-white">Filter</button></form>
  {canWrite&&<ManualPaymentForm stores={stores} storeId={p.store} purpose="subscription"/>}

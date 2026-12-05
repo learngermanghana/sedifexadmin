@@ -45,10 +45,10 @@ export function paymentRow({source, doc}: PaymentInput) {
   const failed = ['failed','cancelled','refunded'].includes(state.state);
   const received = failed ? null : ['paid','partial'].includes(state.state) ? (source === 'pos' && total !== null && explicitReceived !== null ? Math.min(total, explicitReceived) : explicitReceived ?? amounts.received) : null;
   const outstanding = source === 'booking' ? (state.state === 'paid' ? 0 : num(doc.amountOutstanding, doc.amount_outstanding, p.amountOutstanding, total !== null && received !== null ? Math.max(0,total-received) : null)) : null;
-  const evidence = source === 'admin_manual' ? 'Admin recorded · external receipt, not provider verified' : storeOnly || source === 'pos' ? 'Store recorded · not Paystack verification'
+  const evidence = source === 'admin_manual' ? 'Admin recorded · external receipt, not provider verified' : storeOnly ? 'Store recorded · not Paystack verification'
     : source === 'booking' ? 'Booking summary · may include multiple payments'
     : state.state === 'paid' && explicitRef && /paystack/i.test(provider) ? 'Paystack status recorded' : 'Payment record · not independently verified';
-  const time = [doc.paymentUpdatedAt, doc.updatedAt, doc.updateTime, doc.createdAtServer, doc.createdAt, doc.createTime].map(millis).find(v=>v>0) || 0;
+  const time = [doc.paymentUpdatedAt, doc.updatedAt, doc.updateTime, doc.createdAtServer, doc.createdAt, doc.createTime].map(millis).find(v=>v>0&&v<8.64e15) || 0;
   return {id, recordedBy:str(doc.recordedBy), note:str(doc.note), receivedOn:str(doc.receivedOn), purpose:str(doc.purpose), key: path || source + ':' + id, source, storeId, storeName:str(doc.storeName,doc.merchantName), reference, explicitRef, bookingId, channel, method, provider, storeOnly,
     customer:str(c.name,doc.customerName,doc.name), contact:str(c.email,doc.customerEmail,c.phone,doc.customerPhone),
     item:str(doc.serviceName,doc.itemName,doc.productName,item.name,item.itemName),

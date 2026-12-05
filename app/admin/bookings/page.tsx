@@ -332,7 +332,7 @@ export default async function AdminBookingsPage({ searchParams }: { searchParams
                     <td className="px-4 py-3 text-xs text-slate-500">{formatDate(createdAt(row))}</td>
                     <td className="px-4 py-3">
                       <p className="font-semibold text-slate-950">{serviceName(row)}</p>
-                      <p className="font-mono text-xs text-slate-500">{reference(row)}</p>{owner&&<Link className="text-xs text-indigo-700" href={'/admin/payments?store='+encodeURIComponent(owner)+'&q='+encodeURIComponent(row.id||reference(row))}>Payment history</Link>}
+                      <p className="font-mono text-xs text-slate-500">{reference(row)}</p>{owner&&<div className="flex flex-wrap gap-2"><Link className="text-xs text-indigo-700" href={'/admin/payments?store='+encodeURIComponent(owner)+'&q='+encodeURIComponent(row.id||reference(row))}>Payment history</Link>{row.id&&<Link className="text-xs text-indigo-700" href={'/admin/bookings/support?store='+encodeURIComponent(owner)+'&booking='+encodeURIComponent(row.id)}>Support history</Link>}</div>}
                     </td>
                     <td className="px-4 py-3">
                       {owner ? <Link href={`/admin/stores/${encodeURIComponent(owner)}`} className="font-semibold text-indigo-600 hover:text-indigo-500">{data.stores.get(owner) || owner}</Link> : <span className="text-slate-500">Unknown</span>}

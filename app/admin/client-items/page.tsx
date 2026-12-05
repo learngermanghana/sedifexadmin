@@ -8,7 +8,7 @@ import { getAuthenticatedAdminSession } from '../../../lib/admin-session-server'
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 
-type SearchParams = Promise<{ status?: string; message?: string }>;
+type SearchParams = Promise<{ status?: string; message?: string; storeId?: string }>;
 type ItemType = 'product' | 'service' | 'course';
 type StoreOption = { id: string; name: string; email: string };
 
@@ -245,7 +245,7 @@ export default async function ClientItemsPage({ searchParams }: { searchParams: 
           <form action={createClientItem} className="grid gap-4 md:grid-cols-2">
             <label className="md:col-span-2">
               <span className="mb-2 block text-xs font-semibold uppercase tracking-wide text-slate-500">Client workspace</span>
-              <select name="storeId" required className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none focus:border-indigo-300 focus:ring-4 focus:ring-indigo-100">
+              <select name="storeId" defaultValue={stores.some(s=>s.id===params.storeId)?params.storeId:""} required className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none focus:border-indigo-300 focus:ring-4 focus:ring-indigo-100">
                 <option value="">Select a workspace…</option>
                 {stores.map((store) => (
                   <option key={store.id} value={store.id}>{store.name}{store.email ? ` · ${store.email}` : ''}</option>

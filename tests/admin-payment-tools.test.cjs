@@ -1,0 +1,7 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const {parseMinor,paymentEntryId,verificationMatches,safeId,csvCell}=require('/tmp/sedifex-payments-test/admin-payment-tools.js');
+test('amount precision and positive validation',()=>{assert.equal(parseMinor('0.01'),1);assert.equal(parseMinor('150.10'),15010);for(const bad of ['0','-10','1.001','1e3','Infinity','',null])assert.equal(parseMinor(bad),null);});
+test('receipt identity is idempotent and store/purpose isolated',()=>{assert.equal(paymentEntryId('a','merchant','REF'),paymentEntryId('a','merchant','ref'));assert.notEqual(paymentEntryId('a','merchant','ref'),paymentEntryId('b','merchant','ref'));assert.notEqual(paymentEntryId('a','merchant','ref'),paymentEntryId('a','subscription','ref'));});
+test('provider response must match reference, amount, currency and success',()=>{const expected={reference:'abc',amountMinor:5000,currency:'GHS'};const actual={reference:'abc',amount:5000,currency:'GHS',status:'success'};assert.equal(verificationMatches(expected,actual),true);for(const changed of [{reference:'bad'},{amount:50},{currency:'USD'},{status:'failed'}])assert.equal(verificationMatches(expected,{...actual,...changed}),false);});
+test('path traversal and spreadsheet formulas rejected or escaped',()=>{for(const bad of ['..','a/b','',null])assert.equal(safeId(bad),'');assert.equal(safeId('a-b_1'),'a-b_1');assert.equal(csvCell('=1+1'),'"\'=1+1"');});
