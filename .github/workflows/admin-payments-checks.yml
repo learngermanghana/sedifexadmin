@@ -19,7 +19,7 @@ jobs:
         with:
           node-version: '22'
       - run: npm ci
-      - run: npx tsc lib/unified-payments.ts lib/record-status.ts lib/admin-payment-tools.ts --ignoreConfig --outDir /tmp/sedifex-payments-test --module commonjs --target es2022 --skipLibCheck --strict
+      - run: npx tsc lib/unified-payments.ts lib/record-status.ts lib/admin-payment-tools.ts --outDir /tmp/sedifex-payments-test --module commonjs --target es2022 --skipLibCheck --strict
       - run: node --test tests/unified-payments.test.cjs tests/admin-payment-tools.test.cjs
       - run: npx tsc --noEmit
       - run: npm run build

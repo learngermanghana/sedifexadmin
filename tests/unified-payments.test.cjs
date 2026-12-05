@@ -1,4 +1,4 @@
-// Run: npx tsc lib/unified-payments.ts lib/record-status.ts --ignoreConfig --outDir /tmp/sedifex-payments-test --module commonjs --target es2022 --skipLibCheck --strict && node --test tests/unified-payments.test.cjs
+// Run: npx tsc lib/unified-payments.ts lib/record-status.ts --outDir /tmp/sedifex-payments-test --module commonjs --target es2022 --skipLibCheck --strict && node --test tests/unified-payments.test.cjs
 const {test} = require('node:test');
 const assert = require('node:assert/strict');
 const {unifyPayments,paymentRow} = require(process.env.PAYMENTS_TEST_MODULE || '/tmp/sedifex-payments-test/unified-payments.js');
