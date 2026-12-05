@@ -225,6 +225,17 @@ export default async function AdminBookingsPage({ searchParams }: { searchParams
       data.warnings.push('Notification status could not be loaded. Refresh to retry.');
     }
   }
+  const open = (row: Doc) => !['cancelled', 'completed'].includes(bookingPresentation(row).state);
+  const actionItems = [
+    { label: 'Failed payments', count: searched.filter(row => open(row) && (paymentPresentation(row).state === 'failed' || row.paymentInitializationStatus === 'failed')).length },
+    { label: 'Outstanding balances', count: searched.filter(row => open(row) && (recordAmounts(row).outstanding ?? 0) > 0).length },
+    { label: 'Reschedule requests', count: searched.filter(row => open(row) && record(row.customerPortalRequest).type === 'reschedule' && record(row.customerPortalRequest).status === 'pending').length },
+    { label: 'Unassigned bookings', count: searched.filter(row => open(row) && !row.assignedStaffUid).length },
+    { label: 'Failed email deliveries on this page', count: data.notificationsAvailable
+      ? visibleBookings.filter(row => notificationSummary(data.notifications, row).tone === 'red').length : null },
+    { label: 'Payments requiring verification', count: searched.filter(row =>
+      paymentPresentation(row).state === 'awaiting_verification' || (isPaid(row) && !isPaymentConfirmed(row))).length },
+  ];
   const stats = [
     { label: 'Needs confirmation', value: String(all.filter(attention).length), delta: 'Booking or payment review' },
     { label: 'Checkout created', value: String(all.filter((row) => paymentStatus(row) === 'checkout_created').length), delta: 'Not yet Paystack-confirmed' },
@@ -257,6 +268,18 @@ export default async function AdminBookingsPage({ searchParams }: { searchParams
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {stats.map((stat) => <StatCard key={stat.label} {...stat} />)}
       </section>
+
+      <SectionCard title="Action Required">
+        <p className="mb-3 text-sm text-slate-600">Across stores in the loaded results. Email failures reflect the bookings on this page.</p>
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {actionItems.map(item => (
+            <div key={item.label} className="rounded-xl border border-slate-200 p-4">
+              <p className="text-sm text-slate-600">{item.label}</p>
+              <p className="text-xl font-semibold">{item.count ?? 'Unavailable'}</p>
+            </div>
+          ))}
+        </div>
+      </SectionCard>
 
       <SectionCard title="Booking records">
         <form action="/admin/bookings" className="mb-4 flex flex-col gap-3 lg:flex-row">
