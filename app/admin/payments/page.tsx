@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { getAuthenticatedAdminSession } from '@/lib/admin-session-server';
-import { getFirebaseEnvStatus, listFirestoreDocuments, listFirestoreCollectionGroupDocuments } from '@/lib/firebase-admin';
+import { getFirebaseEnvStatus, listAllFirestoreDocuments, listFirestoreCollectionGroupDocuments } from '@/lib/firebase-admin';
 import { CHANNEL_LABELS, unifyPayments, type PaymentInput, type PaymentSource, type PaymentDoc } from '@/lib/unified-payments';
 import { formatRecordAmount } from '@/lib/record-status';
 
@@ -12,13 +12,14 @@ const sources: {name:string; source:PaymentSource; group?:boolean}[] = [
   {name:'integrationOrders',source:'orders'}, {name:'checkoutIntents',source:'checkout'},
   {name:'integrationBookings',source:'booking'}, {name:'cashOrders',source:'cash',group:true}, {name:'sales',source:'pos'},
 ];
+// Root collections follow all Firestore pages; group reads retain the existing safety cap.
 const LIMIT = 1000;
 const inputStyle = 'rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm';
 const states = ['paid','partial','pending','checkout_created','awaiting_verification','failed','refunded','cancelled','unknown'];
 async function read(name:string,group=false) {
   try {
-    const result = group ? await listFirestoreCollectionGroupDocuments(name,LIMIT) : await listFirestoreDocuments(name,LIMIT);
-    return {docs:result.documents as PaymentDoc[], warning:result.nextPageToken || (group && result.documents.length===LIMIT) ? name + ': read limit reached; results are incomplete.' : ''};
+    const result = group ? await listFirestoreCollectionGroupDocuments(name,LIMIT) : await listAllFirestoreDocuments(name);
+    return {docs:result.documents as PaymentDoc[], warning:(group && result.documents.length===LIMIT) ? name + ': read limit reached; results are incomplete.' : ''};
   } catch { return {docs:[] as PaymentDoc[],warning:name + ': unavailable; results are incomplete.'}; }
 }
 const text = (v:unknown) => typeof v==='string' ? v : '';

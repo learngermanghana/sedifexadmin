@@ -43,8 +43,8 @@ export function paymentRow({source, doc}: PaymentInput) {
     else if (state.state === 'unknown' && explicitReceived !== null && total !== null && explicitReceived >= total) state = {state:'paid',label:'Recorded by store',tone:'success'};
   }
   const failed = ['failed','cancelled','refunded'].includes(state.state);
-  const received = failed ? null : ['paid','partial'].includes(state.state) ? explicitReceived ?? amounts.received : null;
-  const outstanding = source === 'booking' ? num(doc.amountOutstanding, doc.amount_outstanding, p.amountOutstanding, total !== null && received !== null ? Math.max(0,total-received) : null) : null;
+  const received = failed ? null : ['paid','partial'].includes(state.state) ? (source === 'pos' && total !== null && explicitReceived !== null ? Math.min(total, explicitReceived) : explicitReceived ?? amounts.received) : null;
+  const outstanding = source === 'booking' ? (state.state === 'paid' ? 0 : num(doc.amountOutstanding, doc.amount_outstanding, p.amountOutstanding, total !== null && received !== null ? Math.max(0,total-received) : null)) : null;
   const evidence = storeOnly || source === 'pos' ? 'Store recorded · not Paystack verification'
     : source === 'booking' ? 'Booking summary · may include multiple payments'
     : state.state === 'paid' && explicitRef && /paystack/i.test(provider) ? 'Paystack status recorded' : 'Payment record · not independently verified';
@@ -62,7 +62,7 @@ export function unifyPayments(inputs: PaymentInput[]): PaymentRow[] {
     const row = paymentRow(input);
     // Booking aggregates and POS receipts are not individual online payment attempts.
     // Never deduplicate across stores or based solely on a booking ID.
-    const key = row.source === 'booking' || row.source === 'pos' || !row.storeId || !row.reference
+    const key = row.source === 'booking' || row.source === 'pos' || !row.storeId || !row.explicitRef
       ? row.source + ':' + row.key
       : row.storeId + ':' + row.reference;
     const old = selected.get(key);

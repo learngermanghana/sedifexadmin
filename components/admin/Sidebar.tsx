@@ -72,7 +72,7 @@ export default function Sidebar({ mobileOpen, onMobileClose }: { mobileOpen: boo
           <div key={group.label}>
             <p className="px-3 pb-2 text-xs font-semibold uppercase tracking-wider text-slate-500">{group.label}</p>
             <div className="space-y-1">
-              {group.items.filter((item) => item.href !== '/admin/ai-studio' || mayUseStudio).map((item) => {
+              {group.items.filter((item) => (item.href !== '/admin/ai-studio' || mayUseStudio) && (item.href !== '/admin/payments' || (scope === 'platform' && ['super_admin','ops_admin','support','analyst'].includes(role)))).map((item) => {
                 const Icon = item.icon;
                 const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
                 return (
