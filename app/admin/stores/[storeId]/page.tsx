@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import StoreSettlementEditor from '@/components/admin/StoreSettlementEditor';
 import { getAuthenticatedAdminSession } from '@/lib/admin-session-server';
 import { ArrowLeft, Database, Edit3, ExternalLink, Hammer, PackageSearch, ReceiptText, ShoppingBag, Store } from 'lucide-react';
 import { SectionCard, StatusBadge } from '../../../../components/admin/ui';
@@ -228,6 +229,7 @@ export default async function StoreDetailPage({ params }: { params: Params }) {
         </div>
       </section>
 
+      {session?.scope==='platform'&&['super_admin','ops_admin'].includes(session.role)&&<StoreSettlementEditor key={decodedStoreId} storeId={decodedStoreId} canEdit={session.role==='super_admin'}/>}
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
         <InfoCard label="Products" value={numberField(counts.products)} />
         <InfoCard label="Services" value={numberField(counts.services)} />
