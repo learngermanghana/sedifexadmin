@@ -263,6 +263,7 @@ export default async function AdminBookingsPage({ searchParams }: { searchParams
         <p className="mt-4 max-w-3xl text-sm leading-7 text-slate-300">
           This page reads the Sedifex booking mirror directly. “Checkout created” means checkout was opened; it is not proof of payment. A Paystack-confirmed booking must show a paid status with a payment confirmation timestamp.
         </p>
+        {session.role === 'super_admin' && session.scope === 'platform' && <Link href="/admin/bookings/cleanup" className="mt-4 inline-flex rounded-lg bg-white px-3 py-2 text-sm font-semibold text-slate-900">Clear expired unpaid attempts</Link>}
       </section>
 
       {data.error ? <div className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">{data.error}</div> : null}
